@@ -30,13 +30,20 @@ export async function authMiddleware(
       .eq('Uid', user.id)
       .single();
 
-    console.log('Perfil:', perfil);
-    console.log('Error perfil:', perfilError);
-
     if (perfilError || !perfil) {
       res.status(403).json({
         data: null,
         error: 'Usuario no registrado en el sistema',
+        code: 'USUARIO_NO_REGISTRADO',
+      });
+      return;
+    }
+
+    if (perfil.Activo === false) {
+      res.status(403).json({
+        data: null,
+        error: 'Usuario inactivo. Contacta al administrador.',
+        code: 'USUARIO_INACTIVO',
       });
       return;
     }

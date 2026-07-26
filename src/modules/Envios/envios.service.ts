@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { enviarNotificacion } from '../../lib/expoPush';
 
 export async function getEnvios(rol: string) {
   let query = supabase
@@ -84,12 +85,34 @@ export async function cambiarEstatus(id: string, estatus: string, usuario: Usuar
   return { data: null, error: 'Este envío está asignado a otra persona' };
 }
 
+// Avisa al vendedor dueño de la cirugía que su envío ya tiene responsable.
+// No bloquea la respuesta si falla (enviarNotificacion ya captura errores).
+async function notificarAsignacion(envioId: string, nombreResponsable: string | undefined) {
+  const { data: envio } = await supabase
+    .from('Envios')
+    .select('Cirugias!Cirugia_Id(Usuarios_Id, TipoCirugia)')
+    .eq('Id', envioId)
+    .maybeSingle();
+
+  const cirugia = (envio as any)?.Cirugias;
+  const vendedorId = cirugia?.Usuarios_Id;
+  if (!vendedorId) return;
+
+  await enviarNotificacion(
+    vendedorId,
+    'Tu cirugía tiene responsable',
+    `${nombreResponsable ?? 'Alguien de almacén'} tomó el envío de ${cirugia?.TipoCirugia || 'tu cirugía'}.`,
+    { tipo: 'envio_asignado', envioId }
+  );
+}
+
 /**
  * Asigna el responsable de un envío.
  *  - Admin: asigna libremente (update directo).
  *  - Almacén: solo se lo toma a sí mismo, y solo si NADIE lo tiene. La
  *    condición "sin responsable" va en el WHERE -> atómico: si dos personas
  *    lo intentan a la vez, solo una afecta filas; la otra recibe el aviso.
+ * Al asignarse con éxito, notifica al vendedor dueño de la cirugía.
  */
 export async function asignarResponsable(
   id: string,
@@ -105,6 +128,7 @@ export async function asignarResponsable(
       .maybeSingle();
     if (error) return { data: null, error: error.message };
     if (!data) return { data: null, error: 'Envío no encontrado' };
+    await notificarAsignacion(id, (data as any).Usuarios?.NombreCompleto);
     return { data, error: null };
   }
 
@@ -122,7 +146,10 @@ export async function asignarResponsable(
       .maybeSingle();
 
     if (error) return { data: null, error: error.message };
-    if (data) return { data, error: null };
+    if (data) {
+      await notificarAsignacion(id, (data as any).Usuarios?.NombreCompleto);
+      return { data, error: null };
+    }
 
     return {
       data: null,

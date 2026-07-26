@@ -7,6 +7,7 @@ import { reportesVisitasRouter } from './modules/ReportesVisitas/reportesVisitas
 import { reportesVentasRouter } from './modules/ReportesVentas/reportesVentas.router';
 import { perfilRouter } from './modules/Perfil/perfil.router';
 import { usuariosRouter } from './modules/Usuarios/usuarios.router';
+import { pushTokensRouter } from './modules/PushTokens/pushTokens.router';
 
 const app = express();
 
@@ -19,6 +20,7 @@ app.use(express.json());
 
 app.use('/api', authMiddleware);
 app.use('/api/me', perfilRouter);
+app.use('/api/me/push-token', pushTokensRouter);
 app.use('/api/usuarios', usuariosRouter);
 app.use('/api/cirugias', cirugiaRouter);
 app.use('/api/envios', enviosRouter);

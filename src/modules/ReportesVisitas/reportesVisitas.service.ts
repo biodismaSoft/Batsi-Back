@@ -22,7 +22,8 @@ export async function getVisitas(usuarioId: string, rol: string) {
     .select(`*, Usuarios!Vendedor_Id(NombreCompleto)`)
     .order('Fecha', { ascending: false });
 
-  // El vendedor solo ve sus propias visitas; admin ve todas.
+  // Solo el rol exacto "vendedor" queda restringido a lo propio; admin y
+  // Director Vendedor (que también puede registrar las suyas) ven todas.
   if (rol === 'vendedor') {
     query = query.eq('Vendedor_Id', usuarioId);
   }

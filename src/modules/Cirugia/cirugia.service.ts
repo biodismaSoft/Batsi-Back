@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { enviarNotificacionATodos } from '../../lib/expoPush';
 
 export async function getCirugias(usuarioId: string, rol: string, todas = false) {
   let query = supabase
@@ -6,7 +7,7 @@ export async function getCirugias(usuarioId: string, rol: string, todas = false)
     .select(`
       *,
       Hospitales(Nombre, Direccion),
-      Usuarios!Usuarios_Id(NombreCompleto),
+      Usuarios!Usuarios_Id(NombreCompleto, Rol(Nombre)),
       Envios(Id, Estatus, ProductosEnviados(NombreProducto, Cantidad))
     `)
     .order('Fecha', { ascending: true });
@@ -103,6 +104,17 @@ export async function crearCirugia(body: any, usuarioId: string) {
       return { data: null, error: errorProductos.message };
     }
   }
+
+  // Avisar a todos los dispositivos registrados que hay una cirugía nueva.
+  // Sin await a propósito: enviarNotificacionATodos ya atrapa sus propios
+  // errores (no lanza), pero si además la esperáramos aquí, una respuesta
+  // lenta del servicio de Expo Push dejaría "colgada" la creación de la
+  // cirugía para el usuario sin ninguna necesidad.
+  enviarNotificacionATodos(
+    'Nueva cirugía programada',
+    `${TipoCirugia || 'Cirugía'} · ${Medico || 'sin médico'}${Paciente ? ' · ' + Paciente : ''}`,
+    { tipo: 'cirugia_creada', cirugiaId: cirugia.Id }
+  );
 
   return { data: { cirugia, envio }, error: null };
 }

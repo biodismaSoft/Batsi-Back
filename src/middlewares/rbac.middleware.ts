@@ -17,14 +17,6 @@ export function soloRoles(...roles: string[]) {
       return;
     }
 
-    if(!usuario.activo) {
-      res.status(403).json({
-        data: null,
-        error: `Usuario inactivo. Contacta al administrador.`,
-      });
-      return;
-    }
-
     next();
   };
 }

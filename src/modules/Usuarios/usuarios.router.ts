@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { soloRoles } from '../../middlewares/rbac.middleware';
-import { getUsuariosAlmacen } from './usuarios.service';
+import { getUsuariosAlmacen, getUsuariosVendedores } from './usuarios.service';
 
 export const usuariosRouter = Router();
 
@@ -9,3 +9,13 @@ usuariosRouter.get('/almacen', soloRoles('administrador'), async (_req, res) => 
   const resultado = await getUsuariosAlmacen();
   res.json(resultado);
 });
+
+// Lista de vendedores (admin y Director Vendedor, para elegir de quién ver los reportes).
+usuariosRouter.get(
+  '/vendedores',
+  soloRoles('administrador', 'director_vendedor'),
+  async (_req, res) => {
+    const resultado = await getUsuariosVendedores();
+    res.json(resultado);
+  }
+);
